@@ -1,0 +1,30 @@
+# Render Blueprint for the BACKEND and its database. Written from Render's documented format and NOT tested
+# against a real Render account: read it, and check names and plans in the dashboard before applying.
+# The frontend is deployed separately (see docs/MOBILE.md).
+databases:
+  - name: aimo-db
+    plan: free            # check Render's current free-database terms; free databases may expire
+    databaseName: aimo
+    user: aimo
+
+services:
+  - type: web
+    name: aimo-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    plan: free            # free web services sleep when idle, so the first request after a pause is slow
+    envVars:
+      - key: DATABASE_URL            # postgres:// is converted to the asyncpg driver by the app
+        fromDatabase: { name: aimo-db, property: connectionString }
+      - key: AUTO_CREATE_TABLES
+        value: "false"               # the container runs `alembic upgrade head` on start
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: OLLAMA_ENABLED
+        value: "false"               # a hosted server cannot reach your local Ollama
+      - key: APP_ENCRYPTION_KEY
+        sync: false                  # you paste this in the dashboard; see docs/MOBILE.md. Back it up.
+      - key: CORS_ORIGINS
+        sync: false                  # your frontend URL, e.g. https://your-app.vercel.app
